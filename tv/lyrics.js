@@ -665,7 +665,7 @@
       case 'prev': control('prev'); break;
       case 'play': control(state.playing ? 'pause' : 'play'); break;
       case 'next': control('next'); break;
-      case 'screen': screenOff(); break;
+      case 'screen': armScreenOff(); break;
       case 'quit': quit(); return;
       case 'awake':
         state.keepAwake = !state.keepAwake;
@@ -675,6 +675,24 @@
         break;
     }
     renderCtrls();
+  }
+
+  // Le système rallume l'écran à toute touche, y compris au relâchement du OK qui a demandé
+  // l'extinction (observé : platformstarfish appelle turnOnScreen ~0,1 s après). On éteint donc
+  // seulement après le relâchement (+ marge), ou après un délai si le relâchement n'arrive pas.
+  var OFF_AFTER_KEYUP_MS = 400, OFF_FALLBACK_MS = 1500;
+  var offTimer = null;
+  function armScreenOff() {
+    state.screenOffArmed = true;
+    clearTimeout(offTimer);
+    offTimer = setTimeout(fireScreenOff, OFF_FALLBACK_MS);
+  }
+  function cancelScreenOff() { state.screenOffArmed = false; clearTimeout(offTimer); }
+  function fireScreenOff() { if (!state.screenOffArmed) return; cancelScreenOff(); screenOff(); }
+  function onKeyUp() {
+    if (!state.screenOffArmed) return;
+    clearTimeout(offTimer);
+    offTimer = setTimeout(fireScreenOff, OFF_AFTER_KEYUP_MS);
   }
 
   function screenOff() {
@@ -825,6 +843,7 @@
 
   function onKey(e) {
     var k = e.keyCode;
+    if (state.screenOffArmed && !e.repeat) cancelScreenOff(); // autre appui : extinction annulée
     var handled = true;
     // Écran éteint : n'importe quelle touche le rallume (et ne fait rien d'autre)
     if (state.screenOff || waking()) {
@@ -863,6 +882,7 @@
     renderLyrics();
     renderPlaying();
     document.addEventListener('keydown', onKey, true);
+    document.addEventListener('keyup', onKeyUp, true);
     luna('getMediaInfo', { subscribe: true }, onTrack);
     luna('getPlayStatus', { subscribe: true }, onPosition);
     luna('getState', { subscribe: true }, onState);

@@ -107,7 +107,14 @@ const T2 = { title: "It's Ok", artist: 'Imagine Dragons', album: 'Mercury - Acts
 
   // Droite x2 -> bouton écran, OK -> turnOffScreen ; une touche -> turnOnScreen sans autre action
   await keyCode(39); await keyCode(39); await keyCode(13);
-  await wait(50);
+  await wait(200);
+  c = await calls();
+  assert.ok(c[c.length - 1].indexOf('turnOffScreen') < 0, 'pas d\'extinction avant le relâchement de OK');
+  await p.evaluate(() => document.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true })));
+  await wait(250);
+  c = await calls();
+  assert.ok(c[c.length - 1].indexOf('turnOffScreen') < 0, 'marge après relâchement');
+  await wait(300);
   c = await calls();
   assert.ok(c[c.length - 1].indexOf('turnOffScreen') === 0, 'extinction écran attendue');
   const hint = await p.evaluate(() => document.querySelector('#btl .btl-hint').textContent);
