@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>BT Lyrics preview</title>
+<!-- Simule le service btaudiosnk de la TV pour tester l'interface dans un navigateur -->
+<script>
+(function () {
+  var subs = {};
+  window.__mock = { subs: subs, calls: [] };
+  window.PalmSystem = { platformBack: function () { window.__mock.calls.push(['platformBack', '']); } };
+  window.close = function () { window.__mock.calls.push(['close', '']); };
+  window.PalmServiceBridge = function () {};
+  window.PalmServiceBridge.prototype.call = function (uri, params) {
+    var m = uri.split('/').pop();
+    window.__mock.calls.push([m, params]);
+    var self = this;
+    if (JSON.parse(params || '{}').subscribe) subs[m] = this;
+    else setTimeout(function () { self.onservicecallback(JSON.stringify({ returnValue: true })); }, 10);
+  };
+  function emit(m, d) { if (subs[m]) subs[m].onservicecallback(JSON.stringify(d)); }
+  window.__emit = emit;
+  var q = new URLSearchParams(location.search);
+  var track = {
+    title: q.get('title') || 'One Day', artist: q.get('artist') || 'Imagine Dragons',
+    album: q.get('album') || 'Mercury - Acts 1 & 2', duration: +(q.get('duration') || 151337)
+  };
+  var pos = +(q.get('pos') || 30000), t0 = Date.now();
+  if (q.get('auto') === '0') return; // scénario piloté par le test
+  setTimeout(function () {
+    emit('getState', { status: 'playing', peerDeviceName: 'My Phone' });
+    emit('getMediaInfo', track);
+    setInterval(function () { emit('getPlayStatus', { position: pos + Date.now() - t0, duration: track.duration }); }, 540);
+  }, 300);
+})();
+</script>
+</head>
+<body style="margin:0;background:#000">
+<div id="root"></div>
+<link rel="stylesheet" href="../tv/lyrics.css"><script src="../tv/lyrics.js"></script>
+</body>
+</html>

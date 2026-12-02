@@ -1,0 +1,41 @@
+#!/bin/sh
+# BT Lyrics : démarrage automatique (Homebrew Channel, /var/lib/webosbrew/init.d/90-btlyrics).
+# Remonte la copie modifiée de Sound Share (préparée par install.sh) et lance le démon du spectre.
+# Ne modifie rien dans le système : le montage vit en mémoire et disparaît à l'extinction.
+# Pour désactiver : supprimer ce fichier, ou démarrer en mode sans échec du Homebrew Channel.
+
+APP_ID=com.webos.app.btspeakerapp
+SRC=/usr/palm/applications/$APP_ID
+BASE=/home/root/btlyrics
+DST=$BASE/app
+
+log() { echo "btlyrics: $*" > /dev/kmsg 2>/dev/null; }
+
+# Déjà monté (script relancé à la main) : rien à faire
+grep -q " $SRC " /proc/mounts && exit 0
+
+# Copie préparée et injection présente ?
+[ -d "$SRC" ] && [ -f "$DST/lyrics.js" ] && grep -q 'lyrics.js' "$DST/index.html" 2>/dev/null \
+  || { log "copie absente, rien n'est monté"; exit 0; }
+
+# Sound Share d'origine inchangée depuis l'installation ? (sinon mise à jour LG : on ne touche à rien)
+if [ "$(cd "$SRC" && md5sum appinfo.json main.js snapshot_blob.bin 2>/dev/null | md5sum)" != "$(cat "$BASE/original.md5" 2>/dev/null)" ]; then
+  log "Sound Share a changé (mise à jour ?), montage annulé : relancer install.sh"
+  exit 0
+fi
+
+mount -o bind "$DST" "$SRC" && log "montage actif"
+
+# Démon du spectre, relancé s'il s'arrête (10 relances au maximum, puis abandon)
+if [ -f "$BASE/spectrum.js" ]; then
+  (
+    n=0
+    while [ $n -lt 10 ]; do
+      node "$BASE/spectrum.js" </dev/null >/dev/null 2>&1
+      n=$((n + 1))
+      sleep 5
+    done
+    log "spectre arrêté après 10 relances"
+  ) </dev/null >/dev/null 2>&1 &
+fi
+exit 0

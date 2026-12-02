@@ -1,0 +1,14 @@
+{
+  "name": "webos-bt-lyrics",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Synced lyrics, album art and a live spectrum analyzer for Bluetooth music on LG webOS TVs (Sound Share overlay)",
+  "license": "SEE LICENSE IN LICENSE",
+  "scripts": {
+    "test": "node test/core.test.js && node test/spectrum.test.js",
+    "test:ui": "node dev/scenario.js && node dev/scroll.js"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}

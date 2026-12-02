@@ -1,0 +1,6 @@
+# Configuration locale (adresse de la TV)
+.env
+node_modules/
+# Captures générées par les tests (dev/*.js)
+/*.png
+publication/
